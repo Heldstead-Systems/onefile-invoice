@@ -479,7 +479,7 @@
 
   // Read an invoice number back into year and sequence. Returns null if it is not ours.
   function parseInvoiceNumber(value) {
-    var match = /^INV-(\\d{4})-(\\d+)$/.exec(String(value == null ? '' : value).trim());
+    var match = /^INV-(\d{4})-(\d+)$/.exec(String(value == null ? '' : value).trim());
     if (!match) {
       return null;
     }
@@ -508,7 +508,7 @@
     var symbol = currency == null ? '' : String(currency).trim();
     var negative = value < 0;
     var parts = Math.abs(value).toFixed(2).split('.');
-    var whole = parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');
+    var whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return (negative ? '-' : '') + (symbol ? symbol + ' ' : '') + whole + '.' + parts[1];
   }
 
@@ -520,7 +520,7 @@
 
   // Add a number of days to a YYYY-MM-DD date. Returns an empty string for bad input.
   function addDays(isoDate, days) {
-    var match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(isoDate || ''));
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
     if (!match) {
       return '';
     }
@@ -730,7 +730,7 @@
       ? visibleItems.map(function (item) {
           var qty = item.quantity === '' ? '0' : item.quantity;
           return '<tr>' +
-            '<td>' + escapeHTML(item.description || '\\u2014') + '</td>' +
+            '<td>' + escapeHTML(item.description || '\u2014') + '</td>' +
             '<td class="num">' + escapeHTML(qty) + '</td>' +
             '<td class="num">' + escapeHTML(core.formatMoney(item.unitPrice, currency)) + '</td>' +
             '<td class="num">' + escapeHTML(core.formatMoney(core.lineTotal(item.quantity, item.unitPrice), currency)) + '</td>' +
@@ -772,9 +772,9 @@
         '<div class="sheet-meta">' +
           '<div class="sheet-title">INVOICE</div>' +
           '<dl>' +
-            '<div><dt>Invoice no.</dt><dd>' + escapeHTML(number || '\\u2014') + '</dd></div>' +
-            '<div><dt>Date</dt><dd>' + escapeHTML(date || '\\u2014') + '</dd></div>' +
-            '<div><dt>Due date</dt><dd>' + escapeHTML(dueDate || '\\u2014') + '</dd></div>' +
+            '<div><dt>Invoice no.</dt><dd>' + escapeHTML(number || '\u2014') + '</dd></div>' +
+            '<div><dt>Date</dt><dd>' + escapeHTML(date || '\u2014') + '</dd></div>' +
+            '<div><dt>Due date</dt><dd>' + escapeHTML(dueDate || '\u2014') + '</dd></div>' +
           '</dl>' +
         '</div>' +
       '</div>' +
