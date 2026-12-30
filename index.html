@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="OneFile Invoice: a free invoice tool in one HTML file. Works offline. No account, no server, no install.">
+<title>OneFile Invoice</title>
+<style>
+  :root {
+    --ink: #1b2430;
+    --muted: #5b6675;
+    --line: #d9e0e8;
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --soft: #fbfcfd;
+    --accent: #0f6b5c;
+    --accent-dark: #0b5248;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--bg);
+  }
+
+  button, input, textarea { font: inherit; color: inherit; }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 500;
+  }
+  button:hover { border-color: #b7c2ce; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid rgba(15, 107, 92, 0.45);
+    outline-offset: 1px;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+  .brand-note {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn-link {
+    border: 0;
+    background: none;
+    padding: 2px 4px;
+    color: var(--accent);
+    text-decoration: underline;
+    font-size: 13px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+  .section-title {
+    margin: 16px 0 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .section-title.first { border-top: 0; padding-top: 0; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .field-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 0 10px; }
+  .span-2 { grid-column: 1 / -1; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+  input[type="text"], input[type="date"], input[type="number"], textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px 9px;
+    background: #fff;
+    min-width: 0;
+  }
+  input::placeholder, textarea::placeholder { color: #98a2ae; }
+  textarea { resize: vertical; min-height: 64px; }
+
+  /* Line items */
+  .item-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 10px 34px 10px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--soft);
+  }
+  .item-row .item-desc { grid-column: 1 / -1; }
+  .item-row .mini { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .item-row .mini > span { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .item-amount { padding: 8px 0; text-align: right; font-weight: 600; white-space: nowrap; }
+  .item-remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+    color: var(--muted);
+  }
+  .btn-dashed {
+    width: 100%;
+    border-style: dashed;
+    color: var(--accent);
+    background: #fff;
+  }
+
+  /* Preview */
+  .preview-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 4px 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .status { color: var(--accent); font-weight: 600; text-align: right; }
+
+  .sheet {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 36px 40px;
+    box-shadow: 0 10px 30px rgba(27, 36, 48, 0.06);
+    min-height: 480px;
+    overflow-wrap: anywhere;
+  }
+  .sheet-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; }
+  .sheet-label {
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sheet-business { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .sheet-meta { text-align: right; }
+  .sheet-title {
+    margin-bottom: 8px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .sheet-meta dl { margin: 0; display: grid; gap: 3px; }
+  .sheet-meta dl > div { display: flex; justify-content: flex-end; gap: 10px; font-size: 13px; }
+  .sheet-meta dt { color: var(--muted); }
+  .sheet-meta dd { margin: 0; font-weight: 600; white-space: nowrap; }
+  .sheet-billto { margin-top: 28px; }
+  .sheet-client { font-size: 16px; font-weight: 600; }
+
+  .sheet-table { width: 100%; border-collapse: collapse; margin-top: 26px; font-size: 14px; }
+  .sheet-table th {
+    padding: 0 6px 8px 0;
+    border-bottom: 2px solid var(--ink);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+  }
+  .sheet-table td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .sheet-table .num { text-align: right; white-space: nowrap; padding-right: 0; padding-left: 8px; }
+  .sheet-table tr { break-inside: avoid; }
+  .sheet-empty { color: var(--muted); font-style: italic; }
+
+  .sheet-total {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 28px;
+    margin-top: 16px;
+  }
+  .sheet-total span { color: var(--muted); }
+  .sheet-total strong { font-size: 20px; }
+
+  .sheet-block { margin-top: 26px; }
+  .sheet-notes { white-space: pre-wrap; font-size: 13.5px; }
+  .bank-grid {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 16px;
+    row-gap: 4px;
+    margin: 0;
+    font-size: 13.5px;
+  }
+  .bank-grid dt { color: var(--muted); }
+  .bank-grid dd { margin: 0; font-weight: 500; }
+  .sheet-payment { margin: 10px 0 0; font-size: 13.5px; font-weight: 500; }
+
+  /* History */
+  .history { margin-top: 16px; }
+  .history-hint { margin: 6px 0 10px; font-size: 12.5px; color: var(--muted); }
+  .history-list { list-style: none; margin: 0; padding: 0; }
+  .history-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  .history-text { display: flex; flex-direction: column; min-width: 0; }
+  .history-text span { font-size: 12.5px; color: var(--muted); }
+  .history-actions { display: flex; gap: 6px; }
+  .history-actions button { padding: 5px 10px; font-size: 13px; }
+  .history-empty { padding: 10px 0 2px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+
+  .footer {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 4px 20px 24px;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: 1fr; padding: 14px; gap: 16px; }
+    .sheet { padding: 24px 20px; min-height: 0; }
+    .sheet-title { font-size: 22px; }
+    .sheet-business { font-size: 19px; }
+    .footer { padding: 0 14px 20px; }
+  }
+
+  @media (max-width: 420px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-2 .span-2 { grid-column: auto; }
+    .field-row { grid-template-columns: minmax(0, 1fr) 84px; }
+    .topbar { padding: 10px 14px; }
+    .brand-note { display: block; margin-left: 0; }
+    .actions { width: 100%; }
+    .actions button { flex: 1 1 auto; }
+    .sheet-top { flex-direction: column; }
+    .sheet-meta { text-align: left; }
+    .sheet-meta dl > div { justify-content: flex-start; }
+  }
+
+  @media print {
+    @page { margin: 16mm; }
+    body { background: #fff; font-size: 12pt; }
+    .topbar, .card, .preview-toolbar, .footer { display: none !important; }
+    .layout { display: block; max-width: none; margin: 0; padding: 0; }
+    .sheet {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 0;
+      min-height: 0;
+      overflow-wrap: normal;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">OneFile Invoice <span class="brand-note">Free, offline, one HTML file</span></div>
+  <div class="actions">
+    <button type="button" id="saveBtn">Save invoice</button>
+    <button type="button" id="newBtn">New invoice</button>
+    <button type="button" id="printBtn" class="btn-primary">Print / Save PDF</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="card" id="editor" aria-label="Invoice form">
+    <div class="editor-head">
+      <h2>Invoice form</h2>
+      <button type="button" id="sampleBtn" class="btn-link">Fill with sample data</button>
+    </div>
+
+    <h3 class="section-title first">Your business</h3>
+    <div class="field-row">
+      <div class="field">
+        <label for="businessName">Business name</label>
+        <input id="businessName" type="text" placeholder="Sample Studio (Pty) Ltd" autocomplete="organization">
+      </div>
+      <div class="field">
+        <label for="currency">Currency</label>
+        <input id="currency" type="text" value="R" maxlength="4" placeholder="R" autocomplete="off">
+      </div>
+    </div>
+
+    <h3 class="section-title">Invoice</h3>
+    <div class="grid-2">
+      <div class="field">
+        <label for="invoiceNumber">Invoice number</label>
+        <input id="invoiceNumber" type="text" placeholder="INV-2026-001" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="clientName">Client name</label>
+        <input id="clientName" type="text" placeholder="Sample Client (Pty) Ltd" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="invoiceDate">Invoice date</label>
+        <input id="invoiceDate" type="date">
+      </div>
+      <div class="field">
+        <label for="dueDate">Due date</label>
+        <input id="dueDate" type="date">
+      </div>
+    </div>
+
+    <h3 class="section-title">Line items</h3>
+    <div id="items"></div>
+    <button type="button" id="addItemBtn" class="btn-dashed">+ Add line item</button>
+
+    <h3 class="section-title">Notes</h3>
+    <div class="field">
+      <label for="notes">Notes for the client (optional)</label>
+      <textarea id="notes" rows="3" placeholder="Thank you for your business. Payment is due within 30 days."></textarea>
+    </div>
+
+    <h3 class="section-title">Bank details</h3>
+    <div class="grid-2">
+      <div class="field span-2">
+        <label for="bankAccountName">Account name</label>
+        <input id="bankAccountName" type="text" placeholder="Sample Studio (Pty) Ltd" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="bankName">Bank</label>
+        <input id="bankName" type="text" placeholder="Sample Bank" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="bankBranchCode">Branch code</label>
+        <input id="bankBranchCode" type="text" placeholder="000000" autocomplete="off" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="bankAccountNumber">Account number</label>
+        <input id="bankAccountNumber" type="text" placeholder="0000000000" autocomplete="off" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="paymentLink">Payment link text (optional)</label>
+        <input id="paymentLink" type="text" placeholder="Pay online: payments.example.com/your-link" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <section class="output" aria-label="Invoice preview">
+    <div class="preview-toolbar">
+      <span>Live preview</span>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <article class="sheet" id="preview" aria-label="Invoice preview"></article>
+
+    <section class="card history" aria-label="Saved invoices">
+      <h2>Saved invoices</h2>
+      <p class="history-hint">Stored in this browser only. Nothing is uploaded.</p>
+      <ul id="historyList" class="history-list"></ul>
+    </section>
+  </section>
+</main>
+
+<footer class="footer">OneFile Invoice is free and open source under the MIT licence. Your data stays in this browser.</footer>
+
+<script id="invoice-core">
+/*
+ * OneFile Invoice core logic.
+ * Pure functions only: no DOM, no browser APIs.
+ * The tests in test/invoice-core.test.mjs load this block in Node.
+ */
+(function (root) {
+  'use strict';
+
+  function toNumber(value) {
+    var n = Number(value);
+    return isFinite(n) ? n : 0;
+  }
+
+  // Round to cents. Adds a tiny offset so values like 1.005 round up as expected.
+  function roundMoney(value) {
+    var n = toNumber(value);
+    var rounded = Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100;
+    return n < 0 ? -rounded : rounded;
+  }
+
+  // Quantity times unit price, rounded to cents.
+  function lineTotal(quantity, unitPrice) {
+    return roundMoney(toNumber(quantity) * toNumber(unitPrice));
+  }
+
+  // Sum of all line totals. Each line is rounded first, like on a real invoice.
+  function calculateTotals(items) {
+    var list = Array.isArray(items) ? items : [];
+    var subtotal = 0;
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i] || {};
+      subtotal += lineTotal(item.quantity, item.unitPrice);
+    }
+    return { itemCount: list.length, subtotal: roundMoney(subtotal) };
+  }
+
+  function padNumber(value, width) {
+    var text = String(value);
+    while (text.length < width) {
+      text = '0' + text;
+    }
+    return text;
+  }
+
+  // Build an invoice number like INV-2026-001.
+  function formatInvoiceNumber(year, sequence) {
+    var y = Number(year);
+    var s = Number(sequence);
+    if (!isFinite(y) || Math.floor(y) !== y || y < 1000 || y > 9999) {
+      throw new RangeError('Year must be a four-digit number.');
+    }
+    if (!isFinite(s) || Math.floor(s) !== s || s < 1) {
+      throw new RangeError('Sequence must be a whole number of 1 or more.');
+    }
+    return 'INV-' + y + '-' + padNumber(s, 3);
+  }
+
+  // Read an invoice number back into year and sequence. Returns null if it is not ours.
+  function parseInvoiceNumber(value) {
+    var match = /^INV-(\\d{4})-(\\d+)$/.exec(String(value == null ? '' : value).trim());
+    if (!match) {
+      return null;
+    }
+    return { year: Number(match[1]), sequence: Number(match[2]) };
+  }
+
+  // Suggest the next number for a year, based on saved invoices.
+  function nextInvoiceNumber(invoices, year) {
+    var y = Number(year);
+    var list = Array.isArray(invoices) ? invoices : [];
+    var highest = 0;
+    for (var i = 0; i < list.length; i++) {
+      var entry = list[i];
+      var candidate = typeof entry === 'string' ? entry : (entry && entry.number);
+      var parsed = parseInvoiceNumber(candidate);
+      if (parsed && parsed.year === y && parsed.sequence > highest) {
+        highest = parsed.sequence;
+      }
+    }
+    return formatInvoiceNumber(y, highest + 1);
+  }
+
+  // Format an amount with thousands separators and two decimals, for example "R 1,234.50".
+  function formatMoney(amount, currency) {
+    var value = roundMoney(amount);
+    var symbol = currency == null ? '' : String(currency).trim();
+    var negative = value < 0;
+    var parts = Math.abs(value).toFixed(2).split('.');
+    var whole = parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');
+    return (negative ? '-' : '') + (symbol ? symbol + ' ' : '') + whole + '.' + parts[1];
+  }
+
+  // Local date as YYYY-MM-DD, for the date inputs.
+  function toISODate(date) {
+    var d = date && typeof date.getFullYear === 'function' ? date : new Date();
+    return d.getFullYear() + '-' + padNumber(d.getMonth() + 1, 2) + '-' + padNumber(d.getDate(), 2);
+  }
+
+  // Add a number of days to a YYYY-MM-DD date. Returns an empty string for bad input.
+  function addDays(isoDate, days) {
+    var match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(isoDate || ''));
+    if (!match) {
+      return '';
+    }
+    var date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    date.setUTCDate(date.getUTCDate() + Math.floor(toNumber(days)));
+    return date.getUTCFullYear() + '-' + padNumber(date.getUTCMonth() + 1, 2) + '-' + padNumber(date.getUTCDate(), 2);
+  }
+
+  root.OneFileCore = {
+    roundMoney: roundMoney,
+    lineTotal: lineTotal,
+    calculateTotals: calculateTotals,
+    formatInvoiceNumber: formatInvoiceNumber,
+    parseInvoiceNumber: parseInvoiceNumber,
+    nextInvoiceNumber: nextInvoiceNumber,
+    formatMoney: formatMoney,
+    toISODate: toISODate,
+    addDays: addDays
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+
+<script>
+/*
+ * OneFile Invoice app script.
+ * Connects the form to the preview, print and browser storage.
+ */
+(function () {
+  'use strict';
+
+  var core = window.OneFileCore;
+  var BUSINESS_KEY = 'onefile-invoice.business.v1';
+  var HISTORY_KEY = 'onefile-invoice.history.v1';
+
+  var businessFieldIds = ['businessName', 'currency', 'bankAccountName', 'bankName', 'bankAccountNumber', 'bankBranchCode', 'paymentLink'];
+  var history = [];
+  var statusTimer = null;
+
+  // Clearly fake data. Safe to load and share.
+  var SAMPLE = {
+    businessName: 'Sample Studio (Pty) Ltd',
+    currency: 'R',
+    clientName: 'Sample Client (Pty) Ltd',
+    notes: 'Thank you for your business. Payment is due within 30 days.',
+    bankAccountName: 'Sample Studio (Pty) Ltd',
+    bankName: 'Sample Bank',
+    bankAccountNumber: '0000000000',
+    bankBranchCode: '000000',
+    paymentLink: 'Pay online: payments.example.com/sample-studio',
+    items: [
+      { description: 'Website design (sample item)', quantity: 1, unitPrice: 4500 },
+      { description: 'Monthly support (sample item)', quantity: 2, unitPrice: 600 }
+    ]
+  };
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  // ---------- storage ----------
+
+  function readJSON(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) {
+        return fallback;
+      }
+      var data = JSON.parse(raw);
+      return data == null ? fallback : data;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function writeJSON(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+      // Storage can be full or blocked. The form still works for this visit.
+    }
+  }
+
+  function readBusiness() {
+    var data = {};
+    businessFieldIds.forEach(function (id) {
+      data[id] = $(id).value.trim();
+    });
+    return data;
+  }
+
+  function saveBusiness() {
+    writeJSON(BUSINESS_KEY, readBusiness());
+  }
+
+  function applyBusiness(data) {
+    if (!data || typeof data !== 'object') {
+      return;
+    }
+    businessFieldIds.forEach(function (id) {
+      if (typeof data[id] === 'string') {
+        $(id).value = data[id];
+      }
+    });
+  }
+
+  // ---------- small helpers ----------
+
+  function escapeHTML(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function setStatus(text) {
+    var el = $('status');
+    el.textContent = text;
+    if (statusTimer) {
+      window.clearTimeout(statusTimer);
+    }
+    if (text) {
+      statusTimer = window.setTimeout(function () { el.textContent = ''; }, 4000);
+    }
+  }
+
+  function isEmptyItem(item) {
+    return item.description === '' && item.unitPrice === '' && (item.quantity === '' || Number(item.quantity) === 1);
+  }
+
+  // ---------- line items ----------
+
+  function createItemRow(item) {
+    var data = item || {};
+    var row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML =
+      '<button type="button" class="item-remove" aria-label="Remove line item" title="Remove line item">&times;</button>' +
+      '<input type="text" class="item-desc" data-field="description" placeholder="Description of work" aria-label="Description">' +
+      '<label class="mini"><span>Quantity</span><input type="number" data-field="quantity" min="0" step="any" inputmode="decimal" placeholder="1" aria-label="Quantity"></label>' +
+      '<label class="mini"><span>Unit price</span><input type="number" data-field="unitPrice" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Unit price"></label>' +
+      '<div class="mini"><span>Amount</span><div class="item-amount">0.00</div></div>';
+    row.querySelector('[data-field="description"]').value = data.description != null ? data.description : '';
+    row.querySelector('[data-field="quantity"]').value = data.quantity != null && data.quantity !== '' ? data.quantity : '1';
+    row.querySelector('[data-field="unitPrice"]').value = data.unitPrice != null && data.unitPrice !== '' ? data.unitPrice : '';
+    return row;
+  }
+
+  function setItems(items) {
+    var box = $('items');
+    box.innerHTML = '';
+    var list = Array.isArray(items) && items.length ? items : [{ description: '', quantity: 1, unitPrice: '' }];
+    list.forEach(function (item) {
+      box.appendChild(createItemRow(item));
+    });
+  }
+
+  function collectItems() {
+    var rows = $('items').querySelectorAll('.item-row');
+    var items = [];
+    Array.prototype.forEach.call(rows, function (row) {
+      items.push({
+        description: row.querySelector('[data-field="description"]').value.trim(),
+        quantity: row.querySelector('[data-field="quantity"]').value,
+        unitPrice: row.querySelector('[data-field="unitPrice"]').value
+      });
+    });
+    return items;
+  }
+
+  // Items as stored in history: empty rows dropped, numbers converted.
+  function collectItemsForStorage() {
+    return collectItems()
+      .filter(function (item) { return !isEmptyItem(item); })
+      .map(function (item) {
+        return {
+          description: item.description,
+          quantity: Number(item.quantity) || 0,
+          unitPrice: Number(item.unitPrice) || 0
+        };
+      });
+  }
+
+  function updateLineAmounts() {
+    var currency = $('currency').value.trim();
+    var rows = $('items').querySelectorAll('.item-row');
+    Array.prototype.forEach.call(rows, function (row) {
+      var qty = row.querySelector('[data-field="quantity"]').value;
+      var price = row.querySelector('[data-field="unitPrice"]').value;
+      row.querySelector('.item-amount').textContent = core.formatMoney(core.lineTotal(qty, price), currency);
+    });
+  }
+
+  // ---------- preview ----------
+
+  function renderPreview() {
+    var currency = $('currency').value.trim();
+    var businessName = $('businessName').value.trim();
+    var clientName = $('clientName').value.trim();
+    var number = $('invoiceNumber').value.trim();
+    var date = $('invoiceDate').value;
+    var dueDate = $('dueDate').value;
+    var notes = $('notes').value.trim();
+
+    var visibleItems = collectItems().filter(function (item) { return !isEmptyItem(item); });
+    var totals = core.calculateTotals(visibleItems);
+
+    var rowsHTML = visibleItems.length
+      ? visibleItems.map(function (item) {
+          var qty = item.quantity === '' ? '0' : item.quantity;
+          return '<tr>' +
+            '<td>' + escapeHTML(item.description || '\\u2014') + '</td>' +
+            '<td class="num">' + escapeHTML(qty) + '</td>' +
+            '<td class="num">' + escapeHTML(core.formatMoney(item.unitPrice, currency)) + '</td>' +
+            '<td class="num">' + escapeHTML(core.formatMoney(core.lineTotal(item.quantity, item.unitPrice), currency)) + '</td>' +
+            '</tr>';
+        }).join('')
+      : '<tr><td colspan="4" class="sheet-empty">Add a line item in the form to see it here.</td></tr>';
+
+    var bankRows = [
+      ['Account name', $('bankAccountName').value.trim()],
+      ['Bank', $('bankName').value.trim()],
+      ['Account number', $('bankAccountNumber').value.trim()],
+      ['Branch code', $('bankBranchCode').value.trim()]
+    ].filter(function (pair) { return pair[1] !== ''; });
+    var paymentLink = $('paymentLink').value.trim();
+
+    var bankHTML = '';
+    if (bankRows.length || paymentLink) {
+      bankHTML = '<section class="sheet-block">' +
+        (bankRows.length
+          ? '<div class="sheet-label">Payment details</div><dl class="bank-grid">' +
+            bankRows.map(function (pair) {
+              return '<dt>' + escapeHTML(pair[0]) + '</dt><dd>' + escapeHTML(pair[1]) + '</dd>';
+            }).join('') + '</dl>'
+          : '<div class="sheet-label">Payment</div>') +
+        (paymentLink ? '<p class="sheet-payment">' + escapeHTML(paymentLink) + '</p>' : '') +
+        '</section>';
+    }
+
+    var notesHTML = notes
+      ? '<section class="sheet-block"><div class="sheet-label">Notes</div><div class="sheet-notes">' + escapeHTML(notes) + '</div></section>'
+      : '';
+
+    $('preview').innerHTML =
+      '<div class="sheet-top">' +
+        '<div>' +
+          '<div class="sheet-label">From</div>' +
+          '<div class="sheet-business">' + escapeHTML(businessName || 'Your business name') + '</div>' +
+        '</div>' +
+        '<div class="sheet-meta">' +
+          '<div class="sheet-title">INVOICE</div>' +
+          '<dl>' +
+            '<div><dt>Invoice no.</dt><dd>' + escapeHTML(number || '\\u2014') + '</dd></div>' +
+            '<div><dt>Date</dt><dd>' + escapeHTML(date || '\\u2014') + '</dd></div>' +
+            '<div><dt>Due date</dt><dd>' + escapeHTML(dueDate || '\\u2014') + '</dd></div>' +
+          '</dl>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sheet-billto">' +
+        '<div class="sheet-label">Bill to</div>' +
+        '<div class="sheet-client">' + escapeHTML(clientName || 'Client name') + '</div>' +
+      '</div>' +
+      '<table class="sheet-table">' +
+        '<thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th></tr></thead>' +
+        '<tbody>' + rowsHTML + '</tbody>' +
+      '</table>' +
+      '<div class="sheet-total"><span>Total</span><strong>' + escapeHTML(core.formatMoney(totals.subtotal, currency)) + '</strong></div>' +
+      notesHTML +
+      bankHTML;
+  }
+
+  function updateAll() {
+    updateLineAmounts();
+    renderPreview();
+  }
+
+  // ---------- saved invoices ----------
+
+  function renderHistory() {
+    var list = $('historyList');
+    if (!history.length) {
+      list.innerHTML = '<li class="history-empty">No saved invoices yet. Fill in the form and press "Save invoice".</li>';
+      return;
+    }
+    list.innerHTML = history.map(function (invoice, index) {
+      var total = core.calculateTotals(invoice.items || []).subtotal;
+      return '<li class="history-item">' +
+        '<div class="history-text">' +
+          '<strong>' + escapeHTML(invoice.number || 'No number') + '</strong>' +
+          '<span>' + escapeHTML(invoice.clientName || 'No client name') + ' &middot; ' +
+            escapeHTML(invoice.date || 'No date') + ' &middot; ' +
+            escapeHTML(core.formatMoney(total, invoice.currency || '')) + '</span>' +
+        '</div>' +
+        '<div class="history-actions">' +
+          '<button type="button" data-action="load" data-index="' + index + '">Load</button>' +
+          '<button type="button" data-action="delete" data-index="' + index + '">Delete</button>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+  }
+
+  function saveInvoice() {
+    var number = $('invoiceNumber').value.trim();
+    if (!number) {
+      setStatus('Add an invoice number before saving.');
+      $('invoiceNumber').focus();
+      return;
+    }
+    var invoice = {
+      number: number,
+      clientName: $('clientName').value.trim(),
+      date: $('invoiceDate').value,
+      dueDate: $('dueDate').value,
+      currency: $('currency').value.trim(),
+      items: collectItemsForStorage(),
+      notes: $('notes').value.trim(),
+      savedAt: new Date().toISOString()
+    };
+
+    var existing = -1;
+    for (var i = 0; i < history.length; i++) {
+      if (history[i] && history[i].number === invoice.number) {
+        existing = i;
+        break;
+      }
+    }
+    if (existing >= 0) {
+      history[existing] = invoice;
+    } else {
+      history.unshift(invoice);
+    }
+
+    writeJSON(HISTORY_KEY, history);
+    saveBusiness();
+    renderHistory();
+    setStatus('Saved ' + invoice.number + '.');
+  }
+
+  function loadInvoice(index) {
+    var invoice = history[index];
+    if (!invoice) {
+      return;
+    }
+    $('clientName').value = invoice.clientName || '';
+    $('invoiceNumber').value = invoice.number || '';
+    $('invoiceDate').value = invoice.date || '';
+    $('dueDate').value = invoice.dueDate || '';
+    $('notes').value = invoice.notes || '';
+    if (invoice.currency) {
+      $('currency').value = invoice.currency;
+    }
+    setItems((invoice.items || []).map(function (item) {
+      return {
+        description: item.description || '',
+        quantity: item.quantity != null ? item.quantity : 1,
+        unitPrice: item.unitPrice != null ? item.unitPrice : ''
+      };
+    }));
+    updateAll();
+    saveBusiness();
+    setStatus('Loaded ' + (invoice.number || 'invoice') + '.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteInvoice(index) {
+    var invoice = history[index];
+    if (!invoice) {
+      return;
+    }
+    if (!window.confirm('Delete invoice ' + (invoice.number || '') + '? This cannot be undone.')) {
+      return;
+    }
+    history.splice(index, 1);
+    writeJSON(HISTORY_KEY, history);
+    renderHistory();
+    setStatus('Deleted ' + (invoice.number || 'invoice') + '.');
+  }
+
+  // ---------- actions ----------
+
+  function newInvoice() {
+    var today = core.toISODate(new Date());
+    var year = new Date().getFullYear();
+    $('clientName').value = '';
+    $('notes').value = '';
+    $('invoiceDate').value = today;
+    $('dueDate').value = core.addDays(today, 30);
+    $('invoiceNumber').value = core.nextInvoiceNumber(history, year);
+    setItems([]);
+    updateAll();
+    setStatus('Started a new invoice.');
+    $('clientName').focus();
+  }
+
+  function fillSample() {
+    $('businessName').value = SAMPLE.businessName;
+    $('currency').value = SAMPLE.currency;
+    $('clientName').value = SAMPLE.clientName;
+    $('notes').value = SAMPLE.notes;
+    $('bankAccountName').value = SAMPLE.bankAccountName;
+    $('bankName').value = SAMPLE.bankName;
+    $('bankAccountNumber').value = SAMPLE.bankAccountNumber;
+    $('bankBranchCode').value = SAMPLE.bankBranchCode;
+    $('paymentLink').value = SAMPLE.paymentLink;
+    setItems(SAMPLE.items);
+    updateAll();
+    saveBusiness();
+    setStatus('Sample data loaded. All details are fake.');
+  }
+
+  // ---------- events ----------
+
+  $('editor').addEventListener('input', function (event) {
+    var target = event.target;
+    if (target.closest && target.closest('.item-row')) {
+      updateLineAmounts();
+    }
+    renderPreview();
+    if (businessFieldIds.indexOf(target.id) !== -1) {
+      saveBusiness();
+    }
+  });
+
+  $('items').addEventListener('click', function (event) {
+    var button = event.target.closest ? event.target.closest('.item-remove') : null;
+    if (!button) {
+      return;
+    }
+    var row = button.closest('.item-row');
+    if ($('items').querySelectorAll('.item-row').length > 1) {
+      row.remove();
+    } else {
+      row.querySelector('[data-field="description"]').value = '';
+      row.querySelector('[data-field="quantity"]').value = '1';
+      row.querySelector('[data-field="unitPrice"]').value = '';
+    }
+    updateAll();
+  });
+
+  $('addItemBtn').addEventListener('click', function () {
+    var row = createItemRow();
+    $('items').appendChild(row);
+    updateAll();
+    row.querySelector('[data-field="description"]').focus();
+  });
+
+  $('historyList').addEventListener('click', function (event) {
+    var button = event.target.closest ? event.target.closest('button[data-action]') : null;
+    if (!button) {
+      return;
+    }
+    var index = Number(button.getAttribute('data-index'));
+    if (button.getAttribute('data-action') === 'load') {
+      loadInvoice(index);
+    } else if (button.getAttribute('data-action') === 'delete') {
+      deleteInvoice(index);
+    }
+  });
+
+  $('saveBtn').addEventListener('click', saveInvoice);
+  $('newBtn').addEventListener('click', newInvoice);
+  $('sampleBtn').addEventListener('click', fillSample);
+  $('printBtn').addEventListener('click', function () {
+    saveBusiness();
+    window.print();
+  });
+
+  // ---------- start ----------
+
+  function init() {
+    history = readJSON(HISTORY_KEY, []);
+    if (!Array.isArray(history)) {
+      history = [];
+    }
+    applyBusiness(readJSON(BUSINESS_KEY, null));
+    if (!$('currency').value.trim()) {
+      $('currency').value = 'R';
+    }
+
+    var today = core.toISODate(new Date());
+    var year = new Date().getFullYear();
+    $('invoiceDate').value = today;
+    $('dueDate').value = core.addDays(today, 30);
+    $('invoiceNumber').value = core.nextInvoiceNumber(history, year);
+    setItems([]);
+    renderHistory();
+    updateAll();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
