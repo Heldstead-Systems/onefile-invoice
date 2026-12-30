@@ -6,7 +6,7 @@ OneFile Invoice is a free invoice tool for freelancers and small shops. It runs 
 
 **Live demo:** https://heldstead-systems.github.io/onefile-invoice/
 
-![OneFile Invoice screenshot](docs/screenshot.png)
+Open the live demo to see the tool with sample data.
 
 ## How to use it
 
